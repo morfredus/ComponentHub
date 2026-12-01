@@ -2,7 +2,7 @@
 # Resynchronizes the vendored copies of morfBeacon / morfUpdate in
 # third_party/morf/ from the neighboring source repositories.
 #
-# Default source: the parent folder of the project (e.g. 01-Travail/).
+# Default source: the parent folder of the project (e.g. the sandbox folder).
 # Can be overridden: MORF_SRC_BASE=/path/to/the/repositories scripts/sync-morf.sh
 set -euo pipefail
 
