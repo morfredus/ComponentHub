@@ -8,6 +8,11 @@ string(STRIP "${CH_VERSION}" CH_VERSION)
 
 project(ComponentHub VERSION "${CH_VERSION}" LANGUAGES CXX)
 
+# Windows : executable, DLL et tests regroupes dans <build>/app (meme disposition pour tout le parc).
+if(WIN32)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/app")
+endif()
+
 
 # --- Build recording (best-effort) ------------------------
 # Times the real work of the compilers and reports the duration to
@@ -154,7 +159,7 @@ if(WIN32)
         endfunction()
         componenthub_msys_path("${CMAKE_SOURCE_DIR}/scripts/windows/deploy-mingw.sh"
                                COMPONENTHUB_DEPLOY_SCRIPT)
-        componenthub_msys_path("${CMAKE_CURRENT_BINARY_DIR}" COMPONENTHUB_TARGET_DIR)
+        componenthub_msys_path("${CMAKE_BINARY_DIR}/app" COMPONENTHUB_TARGET_DIR)
         set(_componenthub_cxx "${CMAKE_CXX_COMPILER}")
         if(NOT EXISTS "${_componenthub_cxx}")
             find_program(_componenthub_cxx NAMES "${CMAKE_CXX_COMPILER}" g++.exe)
@@ -216,3 +221,18 @@ endif()
 
 # Reports the compile duration to morfAnalytics after the executable is linked.
 morf_record_target_build(ComponentHub "ComponentHub")
+
+# Windows : les tests (QT_QPA_PLATFORM=offscreen) exigent le plugin qoffscreen a cote des DLL ;
+# windeployqt ne deploie que qwindows. Sans lui Qt ouvre une boite d'erreur modale.
+if(WIN32)
+    find_file(CH_QOFFSCREEN qoffscreen.dll
+        HINTS "${Qt6_DIR}/../../../share/qt6/plugins/platforms"
+              "${Qt6_DIR}/../../../plugins/platforms"
+              "$ENV{QT_ROOT}/share/qt6/plugins/platforms"
+        NO_DEFAULT_PATH)
+    if(CH_QOFFSCREEN)
+        add_custom_target(componenthub_offscreen ALL
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CH_QOFFSCREEN}"
+                "${CMAKE_BINARY_DIR}/app/platforms/qoffscreen.dll")
+    endif()
+endif()

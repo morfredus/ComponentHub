@@ -67,7 +67,7 @@ $env:MSYS2_PATH_TYPE = "inherit"
 $command = switch ($Action) {
     "configure" { "cd $quotedRoot && cmake --preset mingw" }
     "build" { "cd $quotedRoot && { test -f build-mingw/build.ninja || cmake --preset mingw; } && cmake --build --preset mingw" }
-    "run" { "cd $quotedRoot && ./build-mingw/ComponentHub.exe" }
+    "run" { "cd $quotedRoot && ./build-mingw/app/ComponentHub.exe" }
     "clean" { "cd $quotedRoot && cmake --build --preset mingw --target clean" }
 }
 

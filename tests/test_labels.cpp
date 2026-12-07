@@ -57,11 +57,18 @@ int main(int argc, char** argv) {
     testPrinterMargins();
     QTemporaryDir settingsDir;
     CHECK(settingsDir.isValid());
+    // Sous Windows, NativeFormat = registre : setPath() n'y change rien et le test lirait (et
+    // ecraserait) les vrais reglages de l'utilisateur. Le format INI par defaut isole le test ;
+    // il n'agit que sur le constructeur sans argument QSettings() (nom d'organisation et
+    // d'application poses comme dans main.cpp).
+    QCoreApplication::setOrganizationName("morfredus");
+    QCoreApplication::setApplicationName("ComponentHub");
+    QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, settingsDir.path());
     QSettings::setPath(QSettings::NativeFormat, QSettings::SystemScope, settingsDir.path());
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
     QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, settingsDir.path());
-    QSettings settings("morfredus", "ComponentHub");
+    QSettings settings;
     // Settings from an older release, without caption keys.
     settings.setValue("labels/fields/avery8728/enabled1", false);
     settings.setValue("labels/fields/avery8728/size1", 2);

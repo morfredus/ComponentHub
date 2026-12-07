@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.21.5] - 2026-12-07
+
+### Fixed
+
+- CI workflows regenerated: they now run on a push to any branch (dev, feature, merge into main) and on a v* tag whose commit has no successful run yet, and the packages of a release are downloaded from that run, never built locally.
+
+## [1.21.4] - 2026-12-07
+
+### Fixed
+
+- `ch_tests_labels` no longer reads or overwrites the real settings: on Windows `QSettings::setPath` does not apply to the registry, so the test used the user's saved label options and rewrote them. The label dialog now builds `QSettings` with the default constructor (same store in the app) and the test forces the INI default format in a temporary folder.
+
+## [1.21.3] - 2026-12-07
+
+### Changed
+
+- Windows local builds put the executable, its DLLs and the tests in `<build>/app` (same layout as Ant Renamer Qt and LanAtlas). `package-win.ps1` and the CI workflows read from there.
+- The `qoffscreen` Qt plugin is copied to `<build>/app/platforms` at build time so offscreen tests run without a modal "no platform plugin" dialog.
+
 All notable changes to the project are recorded in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),

@@ -56,7 +56,7 @@ struct LabelFormat {
 };
 
 QVector<LabelFormat> customFormats() {
-    QSettings settings("morfredus", "ComponentHub");
+    QSettings settings;
     QVector<LabelFormat> formats;
     const int count = settings.beginReadArray("labels/formats");
     for (int i = 0; i < count; ++i) {
@@ -84,7 +84,7 @@ QVector<LabelFormat> customFormats() {
 }
 
 void saveCustomFormats(const QVector<LabelFormat>& formats) {
-    QSettings settings("morfredus", "ComponentHub");
+    QSettings settings;
     // beginWriteArray does not clear old entries: without remove(), deleting a format
     // would leave the old last element in QSettings.
     settings.remove("labels/formats");
@@ -474,7 +474,7 @@ LabelDialog::LabelDialog(const std::vector<domain::Component>& components, QWidg
     auto saveFields = [checks, sizes, paperBox] {
         const QString id = paperBox->currentData().toString();
         if (id.isEmpty()) return;
-        QSettings settings("morfredus", "ComponentHub");
+        QSettings settings;
         settings.beginGroup("labels/fields/" + id);
         for (int i = 0; i < checks.size(); ++i) {
             settings.setValue(QStringLiteral("enabled%1").arg(i), checks.at(i)->isChecked());
@@ -484,7 +484,7 @@ LabelDialog::LabelDialog(const std::vector<domain::Component>& components, QWidg
     };
     auto loadFields = [checks, sizes, captions, defaultCaptions, paperBox, defaults, updatePreview] {
         const QString id = paperBox->currentData().toString();
-        QSettings settings("morfredus", "ComponentHub");
+        QSettings settings;
         settings.beginGroup("labels/fields/" + id);
         for (int i = 0; i < checks.size(); ++i) {
             const QSignalBlocker checkBlocker(checks.at(i));
@@ -510,7 +510,7 @@ LabelDialog::LabelDialog(const std::vector<domain::Component>& components, QWidg
         const bool custom = format && !format->builtin;
         editFormatButton->setEnabled(custom);
         deleteFormat->setEnabled(custom);
-        QSettings("morfredus", "ComponentHub").setValue("labels/lastFormat", id);
+        QSettings().setValue("labels/lastFormat", id);
         if (format) {
             preview->setLabelSize(format->labelWidthMm, format->labelHeightMm);
             startRow->setMaximum(format->rows);
@@ -571,12 +571,12 @@ LabelDialog::LabelDialog(const std::vector<domain::Component>& components, QWidg
             if (id.isEmpty()) return;
             // Save captions only when edited: toggling a field or changing its size
             // must not freeze an untouched translated default in the settings.
-            QSettings("morfredus", "ComponentHub").setValue(
+            QSettings().setValue(
                 QStringLiteral("labels/fields/%1/caption%2").arg(id).arg(i), text);
         });
 
     const int savedFormat = paperBox->findData(
-        QSettings("morfredus", "ComponentHub").value("labels/lastFormat", "avery8728").toString());
+        QSettings().value("labels/lastFormat", "avery8728").toString());
     const int initialFormat = savedFormat >= 0 ? savedFormat : 0;
     if (paperBox->currentIndex() == initialFormat) {
         // Already on this index: the signal will not fire, so the state is applied by hand.
