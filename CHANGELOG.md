@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.6] - 2026-12-24
+
+### Changed
+
+- morfBeacon vendored 0.9.0: when the preferred `/status` port is taken, the application
+  listens on the first free one and announces it.
+
 ## [1.21.5] - 2026-12-07
 
 ### Fixed

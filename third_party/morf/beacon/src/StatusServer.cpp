@@ -6,6 +6,7 @@
 
 #include "morfbeacon/StatusServer.h"
 #include "morfbeacon/IMetricsProvider.h"
+#include "morfbeacon/PortAllocator.h"
 
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -46,7 +47,8 @@ bool StatusServer::start() {
     if (addr.isNull())
         addr = QHostAddress(QHostAddress::AnyIPv4);
 
-    return m_server->listen(addr, m_config.statusPort);
+    // Port occupe : un autre est pris et annonce (voir PortAllocator.h).
+    return listenPreferred(*m_server, addr, m_config.statusPort);
 }
 
 void StatusServer::stop() {
@@ -180,7 +182,7 @@ QByteArray StatusServer::buildStatusJson() const {
     // donne les moyens d'ouverture. Construit par describeService() -- le meme
     // point unique qu'un service servant son propre /status appelle -- pour que
     // les deux producteurs de /status ne puissent pas diverger.
-    const QJsonObject detail = describeService(m_config, m_config.statusPort);
+    const QJsonObject detail = describeService(m_config, port());
     for (auto it = detail.constBegin(); it != detail.constEnd(); ++it)
         o[it.key()] = it.value();
 
