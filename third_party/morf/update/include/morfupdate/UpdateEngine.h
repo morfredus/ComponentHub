@@ -14,6 +14,13 @@ namespace morfupdate {
 
 class OperationStore;
 
+// URL de sante a interroger reellement. Un service dont le port etait pris en a recu
+// un autre (attribution automatique de morfBeacon) : si ce n'est pas lui qui repond
+// au port configure, le port annonce par son heartbeat local le remplace. Vide quand
+// un AUTRE programme occupe le port configure et que le service n'a rien annonce.
+QString serviceHealthUrl(const AgentTarget& target, int waitMs = 20000,
+                         quint16 beaconPort = 45454);
+
 // Executes an already accepted operation.  The public API can never provide a
 // URL, command or filesystem path: this class derives every one of them from
 // the installed configuration and the release manifest.

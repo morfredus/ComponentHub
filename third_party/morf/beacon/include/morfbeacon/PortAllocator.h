@@ -20,8 +20,9 @@ namespace morfbeacon {
 // REELLEMENT obtenu part ensuite dans le heartbeat (status_port) : les
 // consommateurs le decouvrent au lieu de le connaitre d'avance.
 //
-// Ordre d'essai : le port obtenu la fois precedente (memoire facultative, pour
-// garder des adresses stables), puis le port prefere, puis la plage de repli.
+// Ordre d'essai : le port prefere (un service y revient des qu'il est libre),
+// puis le port obtenu la fois precedente (memoire facultative : tant que le
+// prefere reste pris, l'adresse ne change pas), puis la plage de repli.
 // -----------------------------------------------------------------------------
 constexpr quint16 kBasePort      = 8787;   // reserve a morfBeacon, jamais attribue
 constexpr quint16 kFirstAutoPort = 8788;
@@ -33,18 +34,16 @@ constexpr quint16 kLastAutoPort  = 9199;
 inline bool listenPreferred(QTcpServer& server, const QHostAddress& address,
                             quint16 preferred, const QString& memoryFile = QString())
 {
-    if (!memoryFile.isEmpty()) {
+    bool ok = preferred != 0 && server.listen(address, preferred);
+    if (!ok && !memoryFile.isEmpty()) {
         QFile f(memoryFile);
         if (f.open(QIODevice::ReadOnly)) {
             const QList<QByteArray> parts = f.readAll().trimmed().split(' ');
             const quint16 last = parts.value(1).toUShort();
-            if (parts.value(0).toUShort() == preferred && last != 0 && last != preferred
-                && server.listen(address, last))
-                return true;
+            if (parts.value(0).toUShort() == preferred && last != 0)
+                ok = server.listen(address, last);
         }
     }
-
-    bool ok = preferred != 0 && server.listen(address, preferred);
     for (int p = kFirstAutoPort; !ok && p <= kLastAutoPort; ++p)
         ok = server.listen(address, static_cast<quint16>(p));
 

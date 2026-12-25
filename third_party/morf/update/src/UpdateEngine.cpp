@@ -7,20 +7,77 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
+#include <QHostInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <QNetworkDatagram>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QProcess>
 #include <QSaveFile>
 #include <QTimer>
+#include <QUdpSocket>
 #include <QUrl>
 
 #include <optional>
 
 namespace morfupdate {
+QString serviceHealthUrl(const AgentTarget& target, int waitMs, quint16 beaconPort) {
+    if (target.healthUrl.isEmpty())
+        return {};
+    // L'ecoute s'ouvre AVANT de sonder : un service qui redemarre s'annonce aussitot.
+    QUdpSocket beacon;
+    beacon.bind(QHostAddress::AnyIPv4, beaconPort,
+                QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint);
+
+    QUrl status(target.healthUrl);
+    status.setPath(QStringLiteral("/status"));
+    QNetworkAccessManager manager;
+    QNetworkRequest request(status);
+    request.setTransferTimeout(3000);
+    QNetworkReply* reply = manager.get(request);
+    QEventLoop loop;
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    loop.exec();
+    const bool answered = reply->error() == QNetworkReply::NoError;
+    const QString app =
+        QJsonDocument::fromJson(reply->readAll()).object().value("app").toString();
+    reply->deleteLater();
+    const bool other = answered && !app.isEmpty()
+        && app.compare(target.project, Qt::CaseInsensitive) != 0;
+    if (answered && !other)
+        return target.healthUrl;
+
+    quint16 port = 0;
+    QTimer::singleShot(waitMs, &loop, &QEventLoop::quit);
+    const auto read = [&]() {
+        while (beacon.hasPendingDatagrams()) {
+            const QJsonObject o =
+                QJsonDocument::fromJson(beacon.receiveDatagram().data()).object();
+            // Le meme service tourne peut-etre sur d'autres machines : seule celle-ci compte.
+            if (o.value("app").toString().compare(target.project, Qt::CaseInsensitive) == 0
+                && o.value("host").toString().compare(QHostInfo::localHostName(),
+                                                      Qt::CaseInsensitive) == 0
+                && o.value("status_port").toInt() > 0) {
+                port = static_cast<quint16>(o.value("status_port").toInt());
+                loop.quit();
+            }
+        }
+    };
+    QObject::connect(&beacon, &QUdpSocket::readyRead, &loop, read);
+    read();
+    if (port == 0)
+        loop.exec();
+
+    if (port == 0)
+        return other ? QString() : target.healthUrl;
+    QUrl url(target.healthUrl);
+    url.setPort(port);
+    return url.toString();
+}
+
 namespace {
 
 QString platformName() {
@@ -446,7 +503,7 @@ void UpdateEngine::run(const QString& operationId) {
     // La version installee est lue sur /status du service ; si elle est illisible
     // (service a terre, justement la ce qu'on veut reparer), on ne bloque pas a l'aveugle.
     if (!operation.allowDowngrade) {
-        const QString installed = installedVersion(target.healthUrl);
+        const QString installed = installedVersion(serviceHealthUrl(target));
         if (isNotNewer(installed, operation.toVersion)) {
             fail(operationId, QStringLiteral("downgrade refused: installed %1, requested %2 "
                                              "(set allow_downgrade to override)")
@@ -501,7 +558,7 @@ void UpdateEngine::run(const QString& operationId) {
     if (!m_operations->transition(operationId, UpdateState::HealthCheck, QStringLiteral("checking service health"), &error)) return;
     // dpkg a déjà réussi : un /healthz trop lent ne doit pas afficher un échec
     // alors que la version demandée tourne (cas vu avec morfSync).
-    if (!healthCheck(target.healthUrl, &error)) {
+    if (!healthCheck(serviceHealthUrl(target), &error)) {
         m_operations->transition(operationId, UpdateState::Succeeded,
                                  QStringLiteral("package installed; health check still failing: ") + error,
                                  &error);
@@ -546,7 +603,7 @@ void UpdateEngine::restart(const QString& operationId) {
     }
     // Comme pour une mise à jour, un /healthz encore lent ne transforme pas un
     // restart réussi en échec : succès avec réserve explicite.
-    if (!healthCheck(target.healthUrl, &error)) {
+    if (!healthCheck(serviceHealthUrl(target), &error)) {
         m_operations->transition(operationId, UpdateState::Succeeded,
                                  QStringLiteral("service restarted; health check still failing: ") + error,
                                  &error);
