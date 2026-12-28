@@ -1676,8 +1676,8 @@ Mémoire technique d'atelier. © morfredus.</translation>
         <translation>Voir la release</translation>
     </message>
     <message>
-        <source>Download</source>
-        <translation>Télécharger</translation>
+        <source>Download for my system</source>
+        <translation>Télécharger pour mon système</translation>
     </message>
     <message>
         <source>Later</source>

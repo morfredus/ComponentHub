@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.21.7] - 2026-12-26
+
+### Changed
+
+- morfUpdate vendored 0.12.0: the update window button reads "Download for my system".
+
 ## [1.21.6] - 2026-12-24
 
 ### Changed

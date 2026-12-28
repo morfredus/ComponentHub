@@ -1676,8 +1676,8 @@ Memoria técnica del taller. © morfredus.</translation>
         <translation>Ver la versión</translation>
     </message>
     <message>
-        <source>Download</source>
-        <translation>Descargar</translation>
+        <source>Download for my system</source>
+        <translation>Descargar para mi sistema</translation>
     </message>
     <message>
         <source>Later</source>

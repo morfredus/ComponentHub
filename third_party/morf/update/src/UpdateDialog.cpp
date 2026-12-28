@@ -16,16 +16,50 @@
 #include <QDesktopServices>
 #include <QMessageBox>
 #include <QCoreApplication>
+#include <QHash>
+#include <QTranslator>
 
 namespace morfupdate {
 
 namespace {
 // Les textes sources sont en anglais ; l'application hote les traduit par un
-// catalogue Qt (contexte "morfupdate"). Sans catalogue, l'anglais s'affiche.
+// catalogue Qt (contexte "morfupdate") ou par installFrenchTranslation().
+// Sans l'un ni l'autre, l'anglais s'affiche.
 QString mt(const char* text) {
     return QCoreApplication::translate("morfupdate", text);
 }
+// Catalogue francais en memoire : pas de fichier .qm a compiler ni a livrer.
+class FrenchTranslator : public QTranslator {
+public:
+    using QTranslator::QTranslator;
+    bool isEmpty() const override { return false; }
+    QString translate(const char* context, const char* source, const char*, int) const override {
+        static const QHash<QString, QString> fr{
+            {"%1 update", "Mise à jour de %1"},
+            {"<b>A new version of %1 is available.</b>",
+             "<b>Une nouvelle version de %1 est disponible.</b>"},
+            {"Installed version: <b>%1</b>&nbsp;&nbsp;→&nbsp;&nbsp;New version: <b>%2</b>",
+             "Version installée : <b>%1</b>&nbsp;&nbsp;→&nbsp;&nbsp;Nouvelle version : <b>%2</b>"},
+            {"Release: %1", "Version publiée : %1"},
+            {"(No release notes.)", "(Aucune note de version.)"},
+            {"View release", "Voir la release"},
+            {"Download for my system", "Télécharger pour mon système"},
+            {"Later", "Plus tard"},
+            {"%1 is up to date (version %2).", "%1 est à jour (version %2)."},
+            {"Unable to check for updates: %1",
+             "Impossible de rechercher les mises à jour : %1"},
+        };
+        if (qstrcmp(context, "morfupdate") != 0)
+            return {};
+        return fr.value(QString::fromUtf8(source));
+    }
+};
+
 } // namespace
+
+void installFrenchTranslation() {
+    QCoreApplication::installTranslator(new FrenchTranslator(QCoreApplication::instance()));
+}
 
 UpdateDialog::UpdateDialog(const QString& appName,
                            const QString& currentVersion,
@@ -75,7 +109,7 @@ UpdateDialog::UpdateDialog(const QString& appName,
     // Telecharger le binaire du systeme courant, pas le premier asset venu
     // (souvent checksums.sha256). Si rien ne correspond, on n'offre que la page.
     if (const ReleaseAsset* best = selectAssetForCurrentPlatform(info.assets)) {
-        auto* dlBtn = buttons->addButton(mt("Download"),
+        auto* dlBtn = buttons->addButton(mt("Download for my system"),
                                          QDialogButtonBox::AcceptRole);
         const QUrl assetUrl = best->url;
         connect(dlBtn, &QPushButton::clicked, this, [this, assetUrl]() {

@@ -1656,7 +1656,7 @@ Workshop technical memory. © morfredus.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Download</source>
+        <source>Download for my system</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

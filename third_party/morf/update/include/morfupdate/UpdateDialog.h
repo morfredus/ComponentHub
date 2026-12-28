@@ -29,6 +29,11 @@ public:
                  QWidget* parent = nullptr);
 };
 
+// Installe la traduction francaise de la fenetre, pour une application hote en francais qui
+// n'a pas son propre catalogue Qt. Une application multilingue garde son catalogue
+// (contexte "morfupdate") et n'appelle pas cette fonction.
+void installFrenchTranslation();
+
 // -----------------------------------------------------------------------------
 // checkAndNotify : cable un UpdateChecker et, si une mise a jour existe, affiche
 // l'UpdateDialog. Le tout non bloquant.

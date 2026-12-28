@@ -81,8 +81,10 @@ inline const ReleaseAsset* selectAssetForCurrentPlatform(
                 || lower.contains(QLatin1String("osx"))
                 || lower.contains(QLatin1String("darwin"))) score += 20;
         } else { // linux
+            // Lance depuis une AppImage : proposer une AppImage, pas un paquet .deb.
+            const bool appImage = !qEnvironmentVariableIsEmpty("APPIMAGE");
             if (lower.endsWith(QLatin1String(".deb")))            score += 50;
-            else if (lower.endsWith(QLatin1String(".appimage")))  score += 45;
+            else if (lower.endsWith(QLatin1String(".appimage")))  score += appImage ? 90 : 45;
             else if (lower.endsWith(QLatin1String(".tar.gz"))
                      || lower.endsWith(QLatin1String(".tgz")))    score += 30;
             if (lower.contains(QLatin1String("linux")))           score += 15;
